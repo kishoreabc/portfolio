@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-sans" });
@@ -11,6 +11,10 @@ import { FollowCursor } from "@/components/ui/FollowCursor";
 import "./globals.css";
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.kishoreabc.dev";
+
+export const viewport: Viewport = {
+  colorScheme: "dark light",
+};
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -231,12 +235,10 @@ export default async function RootLayout({
           disableTransitionOnChange
         >
           <TooltipProvider>
-            <div style={{ viewTransitionName: "root" }}>
-              {children}
-              <Toaster richColors position="top-right" closeButton />
-              <VoiceAgent />
-              <FollowCursor />
-            </div>
+            {children}
+            <Toaster richColors position="top-right" closeButton />
+            <VoiceAgent />
+            <FollowCursor />
           </TooltipProvider>
         </ThemeProvider>
       </body>

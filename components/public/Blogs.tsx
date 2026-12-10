@@ -14,7 +14,7 @@ import {
   Sparkles,
   Eye,
 } from "lucide-react";
-import { ScrollReveal } from "@/components/ui/ScrollReveal";
+import { SectionHeader } from "@/components/ui/SectionHeader";
 
 interface BlogsProps {
   blogs: BlogPost[];
@@ -52,41 +52,26 @@ export function Blogs({ blogs, socialLinks = [] }: BlogsProps) {
   return (
     <section
       id="blogs"
-      className="section-padding bg-background relative border-t border-border/40 overflow-hidden"
+      className="section-padding bg-background relative border-t border-border overflow-hidden"
     >
-      {/* Background glow effects */}
-      <div className="absolute top-1/4 -right-40 w-96 h-96 bg-primary/5 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute bottom-10 -left-40 w-96 h-96 bg-accent/10 rounded-full blur-3xl pointer-events-none" />
+      <div className="container-portfolio space-y-16">
+        <SectionHeader
+          badge="LinkedIn Articles"
+          title="Blogs"
+          subtitle="In-depth engineering deep-dives, architectural breakdowns, and AI case studies published on LinkedIn."
+          delay={0}
+        />
 
-      <div className="container-portfolio space-y-10">
-        {/* Header - Fully Centered */}
-        <ScrollReveal variant="fadeUp" delay={0} className="text-center space-y-3 max-w-2xl mx-auto">
-          <div className="inline-flex items-center gap-2 justify-center">
-            <Badge
-              variant="outline"
-              className="px-3 py-1 rounded-full text-xs font-mono border-[#0A66C2]/40 bg-[#0A66C2]/10 text-[#0A66C2] dark:text-[#70B5F9]"
-            >
-              <LinkedInIcon className="w-3.5 h-3.5 mr-1.5" /> LinkedIn Articles
-            </Badge>
-            <span className="text-xs text-muted-foreground font-mono flex items-center gap-1">
-              <Sparkles className="w-3 h-3 text-amber-400" /> Engineering Insights
-            </span>
-          </div>
-          <h2 className="text-3xl sm:text-4xl font-bold tracking-tight">
-            Blogs & <span className="text-gradient">Articles</span>
-          </h2>
-          <p className="text-muted-foreground text-sm leading-relaxed max-w-xl mx-auto">
-            In-depth engineering deep-dives, architectural breakdowns, and AI case studies published on LinkedIn.
-          </p>
-        </ScrollReveal>
-
-        {/* Centered Responsive Grid or Empty State */}
         {displayBlogs.length === 0 ? (
-          <ScrollReveal variant="fadeIn" delay={0.1} className="text-center py-12 text-muted-foreground text-sm font-mono">
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            className="text-center py-16 text-muted-foreground text-sm font-mono"
+          >
             No published articles at the moment.
-          </ScrollReveal>
+          </motion.div>
         ) : (
-          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 max-w-6xl mx-auto">
+          <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3 max-w-6xl mx-auto">
             {displayBlogs.map((blog, idx) => {
               const articleUrl = blog.canonicalUrl || `/blog/${blog.slug}`;
 
@@ -95,13 +80,13 @@ export function Blogs({ blogs, socialLinks = [] }: BlogsProps) {
                   key={blog.id}
                   initial="hidden"
                   whileInView="visible"
-                  viewport={{ once: true, margin: "-60px" }}
+                  viewport={{ once: true, margin: "-80px" }}
                   variants={{
-                    hidden: { opacity: 0, y: 24 },
+                    hidden: { opacity: 0, y: 30 },
                     visible: {
                       opacity: 1,
                       y: 0,
-                      transition: { type: "spring", stiffness: 350, damping: 28 },
+                      transition: { type: "spring", stiffness: 400, damping: 28 },
                     },
                   }}
                   transition={{ delay: idx * 0.06 }}
@@ -110,10 +95,9 @@ export function Blogs({ blogs, socialLinks = [] }: BlogsProps) {
                   <motion.div
                     whileHover={cardHover.hover}
                     whileTap={cardHover.tap}
-                    className="card-glow-border border-border/70 bg-card/90 h-full p-6 flex flex-col justify-between space-y-5 rounded-2xl group relative overflow-hidden"
+                    className="card-glow-border border-border bg-card/90 h-full p-6 flex flex-col justify-between space-y-5 rounded-2xl group relative overflow-hidden"
                   >
                     <div className="space-y-4">
-                      {/* Top Bar: Badges & Reading Info */}
                       <div className="flex items-center justify-between gap-2 flex-wrap">
                         <div className="flex items-center gap-2">
                           <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#0A66C2] dark:text-[#70B5F9] bg-[#0A66C2]/10 px-2.5 py-0.5 rounded-full border border-[#0A66C2]/20 font-mono">
@@ -129,7 +113,7 @@ export function Blogs({ blogs, socialLinks = [] }: BlogsProps) {
                         <div className="flex items-center gap-2 text-[11px] font-mono text-muted-foreground">
                           {blog.readTime && (
                             <span className="flex items-center gap-1">
-                              <Clock className="w-3 h-3 text-primary/80" /> {blog.readTime}
+                              <Clock className="w-3 h-3 text-brand/80" /> {blog.readTime}
                             </span>
                           )}
                           {blog.publishedAt && (
@@ -144,7 +128,6 @@ export function Blogs({ blogs, socialLinks = [] }: BlogsProps) {
                         </div>
                       </div>
 
-                      {/* Title */}
                       <div className="space-y-2">
                         <a
                           href={articleUrl}
@@ -156,21 +139,19 @@ export function Blogs({ blogs, socialLinks = [] }: BlogsProps) {
                           {blog.title}
                         </a>
 
-                        {/* Summary */}
                         <p className="text-xs text-muted-foreground leading-relaxed line-clamp-3 break-words">
                           {blog.summary}
                         </p>
                       </div>
 
-                      {/* Tags */}
                       <div className="flex flex-wrap gap-1.5 pt-1">
                         {blog.tags.slice(0, 3).map((tag) => (
                           <motion.span
                             key={tag}
                             whileHover={{ scale: 1.05 }}
-                            className="text-[10px] px-2 py-0.5 bg-muted/60 hover:bg-muted font-mono"
+                            className="text-[10px] px-2 py-0.5 bg-secondary text-secondary-foreground border border-border font-mono"
                           >
-                            <Badge variant="secondary" className="text-[10px] px-2 py-0.5 bg-muted/60 hover:bg-muted font-mono">
+                            <Badge variant="secondary" className="text-[10px] px-2 py-0.5 bg-secondary text-secondary-foreground border border-border font-mono">
                               #{tag}
                             </Badge>
                           </motion.span>
@@ -183,14 +164,13 @@ export function Blogs({ blogs, socialLinks = [] }: BlogsProps) {
                       </div>
                     </div>
 
-                    {/* Card Footer: Action buttons */}
                     <div className="pt-4 border-t border-border/50 flex items-center justify-between gap-2 mt-auto">
                       {articleUrl !== "#" ? (
                         <a
                           href={articleUrl}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex items-center gap-1.5 h-8 text-xs px-3.5 rounded-full bg-[#0A66C2] hover:bg-[#004182] text-white font-medium transition-all shadow-xs cursor-pointer hover:scale-105 transition-transform duration-200"
+                          className="inline-flex items-center gap-1.5 h-9 text-xs px-4 rounded-full bg-[#0A66C2] hover:bg-[#004182] text-white font-medium shadow-xs cursor-pointer hover:scale-105 transition-transform duration-300"
                         >
                           <LinkedInIcon className="w-3.5 h-3.5" /> Read on LinkedIn{" "}
                           <ExternalLink className="w-3 h-3 ml-0.5" />
@@ -203,7 +183,7 @@ export function Blogs({ blogs, socialLinks = [] }: BlogsProps) {
                         variant="outline"
                         size="sm"
                         onClick={() => handleOpenModal(blog)}
-                        className="h-8 text-xs px-3 rounded-full border-border/70 hover:border-primary/50 text-muted-foreground hover:text-foreground gap-1.5 font-medium transition-all shadow-xs cursor-pointer hover:scale-105 transition-transform duration-200"
+                        className="h-9 text-xs px-3.5 rounded-full border-border/70 hover:border-brand/50 text-muted-foreground hover:text-brand gap-1.5 font-medium shadow-xs cursor-pointer hover:scale-105 transition-transform duration-300"
                         title="Quick preview summary on page"
                       >
                         <Eye className="w-3.5 h-3.5" /> Quick Read
@@ -216,24 +196,27 @@ export function Blogs({ blogs, socialLinks = [] }: BlogsProps) {
           </div>
         )}
 
-        {/* Bottom Centered CTA */}
         {linkedinLink && (
-          <ScrollReveal variant="fadeUp" delay={0.2} className="text-center pt-2">
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 0.2 }}
+            className="text-center pt-2"
+          >
             <a
               href={linkedinLink}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-2 h-9 px-5 rounded-full text-xs font-mono border border-border/70 bg-card/60 hover:bg-[#0A66C2]/10 hover:border-[#0A66C2]/40 hover:text-[#0A66C2] dark:hover:text-[#70B5F9] transition-all shadow-xs hover:-translate-y-1 transition-transform duration-300"
+              className="inline-flex items-center gap-2 h-9 px-5 rounded-full text-xs font-mono border border-border/70 bg-card/60 hover:bg-[#0A66C2]/10 hover:border-[#0A66C2]/40 hover:text-[#0A66C2] dark:hover:text-[#70B5F9] transition-all shadow-xs hover:-translate-y-1 transition-transform duration-500"
             >
               <LinkedInIcon className="w-3.5 h-3.5 text-[#0A66C2] dark:text-[#70B5F9]" />
               Follow on LinkedIn for Latest AI Write-ups
               <ExternalLink className="w-3 h-3 text-muted-foreground" />
             </a>
-          </ScrollReveal>
+          </motion.div>
         )}
       </div>
 
-      {/* Blog Reading Modal */}
       <BlogModal blog={selectedBlog} open={modalOpen} onOpenChange={setModalOpen} />
     </section>
   );

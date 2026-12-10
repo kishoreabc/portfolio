@@ -53,6 +53,7 @@
 /* ── DESIGN TOKENS ── */
 /* Light Mode — Clean & Editorial */
 :root {
+  color-scheme: light dark;
   --background: oklch(0.985 0 0);
   --foreground: oklch(0.145 0 0);
   --card: oklch(1 0 0);
@@ -92,8 +93,13 @@
   --sidebar-ring: oklch(0.68 0.18 262);
 }
 
+.light {
+  color-scheme: light;
+}
+
 /* Dark Mode — Deep Midnight with Electric Accents */
 .dark {
+  color-scheme: dark;
   --background: oklch(0.055 0 0);
   --foreground: oklch(0.96 0 0);
   --card: oklch(0.085 0 0);
@@ -355,21 +361,42 @@
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
-  ::view-transition-old(root),
-  ::view-transition-new(root) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
     animation: none !important;
   }
 }
 
-/* ── PAGE VIEW TRANSITIONS ── */
+/* ── SUNRISE / SUNSET THEME VIEW TRANSITIONS ── */
 ::view-transition-group(root) {
-  animation-duration: 0.5s;
-  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  animation-duration: 1s;
+  animation-timing-function: cubic-bezier(0.42, 0, 0.58, 1);
 }
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation: none;
   mix-blend-mode: normal;
 }
-::view-transition-old(root) { z-index: 0; }
-::view-transition-new(root) { z-index: 9999; }
+::view-transition-old(root) {
+  z-index: 0;
+}
+::view-transition-new(root) {
+  z-index: 9998;
+}
+
+::view-transition-group(sunrise-glow) {
+  z-index: 9999;
+  pointer-events: none;
+  animation: none;
+}
+::view-transition-old(sunrise-glow),
+::view-transition-new(sunrise-glow) {
+  animation: none;
+}
+html[data-theme-transition="sunrise"]::view-transition-new(sunrise-glow) {
+  mix-blend-mode: screen;
+}
+html[data-theme-transition="sunset"]::view-transition-new(sunrise-glow) {
+  mix-blend-mode: normal;
+}

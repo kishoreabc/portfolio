@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useSyncExternalStore } from "react";
+import { useState, useEffect, useRef, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -39,6 +39,10 @@ export function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [activeSection, setActiveSection] = useState<string>("");
   const [hoveredNav, setHoveredNav] = useState<string | null>(null);
+  const [transitionState, setTransitionState] = useState<{
+    mode: "sunrise" | "sunset";
+  } | null>(null);
+  const transitionIdRef = useRef(0);
 
   const pathname = usePathname();
   const router = useRouter();
@@ -48,9 +52,9 @@ export function Navbar() {
     () => true,
     () => false
   );
-  const { theme, setTheme } = useTheme();
+  const { resolvedTheme, setTheme } = useTheme();
+  const isDark = mounted ? resolvedTheme === "dark" : false;
 
-  // Scroll progress and background blur effect
   useEffect(() => {
     let ticking = false;
     const handleScroll = () => {
@@ -70,7 +74,6 @@ export function Navbar() {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
-  // Active section spy using IntersectionObserver
   useEffect(() => {
     if (pathname !== "/") {
       setActiveSection("");
@@ -103,7 +106,6 @@ export function Navbar() {
     return () => observer.disconnect();
   }, [pathname]);
 
-  // Smooth scroll handler with precision offset and destination pulse
   const scrollToSection = (sectionId: string) => {
     const el = document.getElementById(sectionId);
     if (!el) return;
@@ -117,7 +119,6 @@ export function Navbar() {
       behavior: "smooth",
     });
 
-    // Add glowing focal pulse to destination section
     el.classList.add("section-highlight-pulse");
     setTimeout(() => el.classList.remove("section-highlight-pulse"), 1600);
   };
@@ -132,14 +133,15 @@ export function Navbar() {
       scrollToSection(id);
       window.history.pushState(null, "", `#${id}`);
     } else if (pathname !== "/" && href.startsWith("/#")) {
-      // Allow standard navigation to home hash
       router.push(href);
     }
   };
 
-  // Smooth circular theme spread animation using the modern View Transitions API
-  const handleToggleTheme = (e: React.MouseEvent<HTMLButtonElement>) => {
-    const nextTheme = theme === "dark" ? "light" : "dark";
+  // Smooth sunrise (dark -> light) and sunset/twilight (light -> dark) theme transition
+  const handleToggleTheme = () => {
+    const currentlyDark = resolvedTheme === "dark";
+    const nextTheme = currentlyDark ? "light" : "dark";
+    const mode: "sunrise" | "sunset" = nextTheme === "light" ? "sunrise" : "sunset";
 
     // Fallback if View Transitions API is not supported or user prefers reduced motion
     if (
@@ -151,18 +153,19 @@ export function Navbar() {
       return;
     }
 
-    // Always anchor the animation origin to the exact center of the button
-    const rect = e.currentTarget.getBoundingClientRect();
-    const x = Math.round(rect.left + rect.width / 2);
-    const y = Math.round(rect.top + rect.height / 2);
-
-    const endRadius =
+    const myTransitionId = ++transitionIdRef.current;
+    const root = document.documentElement;
+    root.dataset.themeTransition = mode;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    // Wide horizon arc: sunrise rises smoothly from below the bottom edge; sunset descends from above the top edge
+    const x = Math.round(vw / 2);
+    const y = mode === "sunrise" ? Math.round(vh * 1.35) : Math.round(-vh * 0.35);
+    const startRadius = mode === "sunrise" ? Math.max(0, y - vh - 20) : Math.max(0, -y - 20);
+    const radius =
       Math.ceil(
-        Math.hypot(
-          Math.max(x, window.innerWidth - x),
-          Math.max(y, window.innerHeight - y)
-        )
-      ) + 40;
+        Math.hypot(Math.max(x, vw - x), Math.max(y, vh - y))
+      ) + 100;
 
     const doc = document as Document & {
       startViewTransition: (updateCallback: () => void | Promise<void>) => {
@@ -171,37 +174,92 @@ export function Navbar() {
       };
     };
 
+    const duration = mode === "sunrise" ? 1050 : 950;
+    const easing = "cubic-bezier(0.42, 0, 0.58, 1)";
+
     const transition = doc.startViewTransition(() => {
-      // flushSync forces React to synchronously apply the DOM change (<html class="...">)
-      // before startViewTransition captures the new view state snapshot
       flushSync(() => {
+        setTransitionState({ mode });
         setTheme(nextTheme);
       });
+      root.classList.remove("light", "dark");
+      root.classList.add(nextTheme);
+      root.style.colorScheme = nextTheme;
     });
 
-    transition.ready.then(() => {
-      document.documentElement.animate(
-        {
-          clipPath: [
-            `circle(0px at ${x}px ${y}px)`,
-            `circle(${endRadius}px at ${x}px ${y}px)`,
-          ],
-        },
-        {
-          duration: 800,
-          easing: "cubic-bezier(0.22, 1, 0.36, 1)",
-          pseudoElement: "::view-transition-new(root)",
-          fill: "forwards",
+    transition.ready
+      .then(() => {
+        // Reveal the new theme along a wide, sweeping horizon arc
+        root.animate(
+          {
+            clipPath: [
+              `circle(${startRadius}px at ${x}px ${y}px)`,
+              `circle(${radius}px at ${x}px ${y}px)`,
+            ],
+          },
+          {
+            duration,
+            easing,
+            pseudoElement: "::view-transition-new(root)",
+            fill: "forwards",
+          }
+        );
+
+        // Soft viewport-bounded dawn/twilight glow sweeping with the horizon (screen blend on sunrise = pure sunlight)
+        root.animate(
+          mode === "sunrise"
+            ? [
+                { transform: "translateY(38vh)", opacity: 0.4, offset: 0 },
+                { transform: "translateY(-8vh)", opacity: 1, offset: 0.42 },
+                { transform: "translateY(-55vh)", opacity: 0.75, offset: 0.78 },
+                { transform: "translateY(-95vh)", opacity: 0, offset: 1 },
+              ]
+            : [
+                { transform: "translateY(-45vh)", opacity: 0.35, offset: 0 },
+                { transform: "translateY(4vh)", opacity: 0.9, offset: 0.42 },
+                { transform: "translateY(50vh)", opacity: 0.6, offset: 0.78 },
+                { transform: "translateY(90vh)", opacity: 0, offset: 1 },
+              ],
+          {
+            duration,
+            easing,
+            pseudoElement: "::view-transition-new(sunrise-glow)",
+            fill: "forwards",
+          }
+        );
+      })
+      .catch(() => {
+        // Ignore AbortError if user toggles rapidly before the previous transition finishes
+      });
+
+    transition.finished
+      .catch(() => {})
+      .finally(() => {
+        if (transitionIdRef.current === myTransitionId) {
+          setTransitionState(null);
+          delete root.dataset.themeTransition;
         }
-      );
-    });
+      });
   };
 
   return (
     <>
-      {/* Dynamic Reading / Scroll Progress Bar */}
+      {transitionState && (
+        <div
+          aria-hidden="true"
+          style={{
+            viewTransitionName: "sunrise-glow",
+            background:
+              transitionState.mode === "sunrise"
+                ? "radial-gradient(ellipse 115% 42% at 50% 72%, rgba(255, 250, 224, 0.9) 0%, rgba(253, 224, 71, 0.72) 28%, rgba(251, 146, 60, 0.4) 56%, transparent 82%)"
+                : "radial-gradient(ellipse 115% 42% at 50% 28%, rgba(99, 102, 241, 0.65) 0%, rgba(168, 85, 247, 0.42) 34%, rgba(244, 63, 94, 0.22) 62%, transparent 84%)",
+          }}
+          className="fixed inset-0 pointer-events-none z-[9999]"
+        />
+      )}
+
       <div
-        className="fixed top-0 left-0 h-[2.5px] bg-gradient-to-r from-primary via-indigo-500 to-cyan-400 z-[110] transition-all duration-75 ease-out pointer-events-none"
+        className="fixed top-0 left-0 h-[3px] bg-gradient-to-r from-brand via-brand/50 to-cyan-500 z-[110] transition-all duration-75 ease-out pointer-events-none"
         style={{ width: `${scrollProgress}%` }}
         role="progressbar"
         aria-valuenow={Math.round(scrollProgress)}
@@ -213,12 +271,11 @@ export function Navbar() {
         className={cn(
           "fixed top-0 left-0 right-0 z-[100] transition-all duration-500 pointer-events-none",
           scrolled
-            ? "bg-background/70 backdrop-blur-md shadow-sm py-2.5 sm:py-3"
+            ? "bg-background/80 backdrop-blur-md shadow-sm py-3 sm:py-3.5"
             : "bg-transparent py-4 sm:py-5"
         )}
       >
         <div className="container-portfolio flex items-center justify-between gap-2 pointer-events-auto">
-          {/* Brand / Logo with matching slightly transparent glass pill */}
           <Link
             href="/"
             onClick={(e) => {
@@ -229,17 +286,17 @@ export function Navbar() {
                 window.history.pushState(null, "", "/");
               }
             }}
-            className="flex items-center gap-2.5 group shrink-0 bg-card/60 dark:bg-card/30 backdrop-blur-md px-2.5 sm:px-3 py-1.5 rounded-full border border-border/60 shadow-2xs hover:border-primary/50 transition-all cursor-pointer"
+            className="flex items-center gap-2.5 group shrink-0 bg-card/60 dark:bg-card/30 backdrop-blur-md px-3 py-1.5 rounded-full border border-border/60 shadow-xs hover:border-brand/50 transition-all cursor-pointer"
           >
             <motion.div
               whileHover={{ scale: 1.08, rotate: 3 }}
               whileTap={{ scale: 0.94 }}
-              className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-primary-foreground font-bold text-sm shadow-sm group-hover:shadow-primary/30 group-hover:shadow-md transition-shadow shrink-0"
+              className="w-9 h-9 rounded-full bg-brand flex items-center justify-center text-brand-foreground font-bold text-sm shadow-sm group-hover:shadow-brand/30 transition-shadow shrink-0"
             >
               K
             </motion.div>
             <div className="flex flex-col shrink-0 pr-1">
-              <span className="font-bold text-xs sm:text-sm tracking-tight leading-none group-hover:text-primary transition-colors whitespace-nowrap">
+              <span className="font-bold text-xs sm:text-sm tracking-tight leading-none group-hover:text-brand transition-colors whitespace-nowrap">
                 Kishore R
               </span>
               <span className="text-[9px] sm:text-[10px] text-muted-foreground font-mono mt-0.5 whitespace-nowrap">
@@ -248,10 +305,9 @@ export function Navbar() {
             </div>
           </Link>
 
-          {/* Desktop Navigation Links with animated floating pill */}
           <nav
             onMouseLeave={() => setHoveredNav(null)}
-            className="hidden lg:flex items-center gap-0.5 xl:gap-1 bg-card/60 dark:bg-card/30 backdrop-blur-md px-3 xl:px-4 py-1.5 rounded-full border border-border/60 shrink-0 shadow-2xs relative"
+            className="hidden lg:flex items-center gap-0.5 xl:gap-1 bg-card/60 dark:bg-card/30 backdrop-blur-md px-3 xl:px-4 py-1.5 rounded-full border border-border/60 shrink-0 shadow-xs relative"
           >
             {navItems.map((item) => {
               const isActive = pathname === "/" && activeSection === item.id;
@@ -265,73 +321,67 @@ export function Navbar() {
                   onMouseEnter={() => setHoveredNav(item.id)}
                   className={cn(
                     "relative px-2.5 xl:px-3.5 py-1.5 text-xs font-medium rounded-full transition-colors whitespace-nowrap select-none cursor-pointer",
-                    isActive ? "text-primary-foreground font-semibold" : "text-muted-foreground hover:text-foreground"
+                    isActive ? "text-brand-foreground font-semibold" : "text-muted-foreground hover:text-foreground"
                   )}
                 >
-                  {/* Floating active pill with physics-based spring animation */}
                   {isActive && (
                     <motion.span
                       layoutId="navbar-active-pill"
-                      className="absolute inset-0 rounded-full bg-primary shadow-xs z-0"
+                      className="absolute inset-0 rounded-full bg-brand shadow-xs z-0"
                       transition={{ type: "spring", stiffness: 420, damping: 32 }}
                     />
                   )}
-
-                  {/* Floating hover pill for unselected items */}
                   {isHovered && !isActive && (
                     <motion.span
                       layoutId="navbar-hover-pill"
-                      className="absolute inset-0 rounded-full bg-accent/70 dark:bg-muted/60 z-0"
+                      className="absolute inset-0 rounded-full bg-secondary/70 dark:bg-muted/60 z-0"
                       transition={{ type: "spring", stiffness: 420, damping: 32 }}
                     />
                   )}
-
                   <span className="relative z-10">{item.label}</span>
                 </Link>
               );
             })}
           </nav>
 
-          {/* Action Controls */}
           <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
-            {/* Site Visitor Counter — hidden on very small screens to avoid overflow */}
             <div className="hidden sm:block"><VisitorCounter /></div>
 
-            {/* Theme Toggle with Circular View Transition Spread */}
-            {mounted && (
-              <motion.div whileHover={{ scale: 1.08 }} whileTap={{ scale: 0.92 }}>
+            <motion.div whileHover={{ scale: 1.08 }} whileTap={{ scale: 0.92 }}>
                 <Button
                   variant="outline"
                   size="icon"
-                  className="w-9 h-9 rounded-full border-border/60 shrink-0 hover:border-primary/50 transition-colors cursor-pointer relative overflow-hidden shadow-2xs"
+                  className="w-10 h-10 rounded-full border-border/60 shrink-0 hover:border-brand/50 transition-colors cursor-pointer relative overflow-hidden shadow-xs"
                   onClick={handleToggleTheme}
-                  aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
+                  aria-label={mounted ? `Switch to ${isDark ? "light" : "dark"} mode` : "Toggle theme"}
                 >
                   <AnimatePresence mode="wait" initial={false}>
-                    <motion.div
-                      key={theme}
-                      initial={{ rotate: -120, scale: 0.5, opacity: 0 }}
-                      animate={{ rotate: 0, scale: 1, opacity: 1 }}
-                      exit={{ rotate: 120, scale: 0.5, opacity: 0 }}
-                      transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-                      className="flex items-center justify-center"
-                    >
-                      {theme === "dark" ? (
-                        <Sun className="w-4 h-4 text-amber-400 drop-shadow-[0_0_8px_rgba(251,191,36,0.5)]" />
-                      ) : (
-                        <Moon className="w-4 h-4 text-indigo-500 drop-shadow-[0_0_8px_rgba(99,102,241,0.4)]" />
-                      )}
-                    </motion.div>
+                    {mounted ? (
+                      <motion.div
+                        key={isDark ? "dark" : "light"}
+                        initial={{ y: 11, rotate: isDark ? 35 : -45, scale: 0.5, opacity: 0 }}
+                        animate={{ y: 0, rotate: 0, scale: 1, opacity: 1 }}
+                        exit={{ y: 10, rotate: isDark ? -35 : 45, scale: 0.5, opacity: 0 }}
+                        transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+                        className="flex items-center justify-center"
+                      >
+                        {isDark ? (
+                          <Sun className="w-4 h-4 text-amber-400 drop-shadow-[0_0_8px_rgba(251,191,36,0.5)]" />
+                        ) : (
+                          <Moon className="w-4 h-4 text-indigo-500 drop-shadow-[0_0_8px_rgba(99,102,241,0.4)]" />
+                        )}
+                      </motion.div>
+                    ) : (
+                      <span className="w-4 h-4 block" aria-hidden="true" />
+                    )}
                   </AnimatePresence>
                 </Button>
               </motion.div>
-            )}
 
-            {/* "Let's Talk" CTA with Shimmer and tap animation */}
             <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.94 }}>
               <Button
                 size="sm"
-                className="hidden sm:inline-flex rounded-full text-xs font-medium px-3.5 sm:px-4 shadow-sm shrink-0 btn-shimmer transition-all cursor-pointer"
+                className="hidden sm:inline-flex rounded-full text-xs font-medium px-3.5 sm:px-4 shadow-xs btn-shimmer transition-all cursor-pointer"
                 render={
                   <a
                     href="/#contact"
@@ -339,34 +389,32 @@ export function Navbar() {
                   />
                 }
               >
-                <Sparkles className="w-3.5 h-3.5 mr-1.5 text-primary-foreground/90 animate-pulse" />
+                <Sparkles className="w-3.5 h-3.5 mr-1.5 text-brand-foreground/90 animate-pulse" />
                 Let&apos;s Talk
               </Button>
             </motion.div>
 
-            {/* Mobile & Tablet Navigation Sheet */}
             <div className="lg:hidden shrink-0">
               <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
                 <SheetTrigger
                   render={
-                    <Button variant="outline" size="icon" className="w-9 h-9 rounded-lg" aria-label="Open menu">
+                    <Button variant="outline" size="icon" className="w-10 h-10 rounded-lg" aria-label="Open menu">
                       <Menu className="w-5 h-5" />
                     </Button>
                   }
                 />
                 <SheetContent
                   side="right"
-                  className="w-[85vw] max-w-sm sm:max-w-md p-6 pt-6 flex flex-col justify-between h-full bg-card/98 backdrop-blur-2xl border-l border-border/80 shadow-2xl z-[200]"
+                  className="w-[85vw] max-w-sm sm:max-w-md p-6 pt-6 flex flex-col justify-between h-full bg-card/95 backdrop-blur-2xl border-l border-border/80 shadow-2xl z-[200]"
                 >
                   <SheetTitle className="sr-only">Mobile Navigation Menu</SheetTitle>
                   <SheetDescription className="sr-only">
                     Navigate through Kishore&apos;s portfolio sections and contact information.
                   </SheetDescription>
 
-                  {/* Top Section: Brand Info & Status */}
                   <div>
-                    <div className="flex items-center gap-3 pb-4 border-b border-border/70 pr-10">
-                      <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center text-primary-foreground font-bold text-lg shadow-sm shrink-0">
+                    <div className="flex items-center gap-3 pb-5 border-b border-border/70 pr-10">
+                      <div className="w-11 h-11 rounded-2xl bg-brand flex items-center justify-center text-brand-foreground font-bold text-lg shadow-sm shrink-0">
                         K
                       </div>
                       <div className="min-w-0">
@@ -375,31 +423,42 @@ export function Navbar() {
                       </div>
                     </div>
 
-                    {/* Availability Badge & Theme Toggle */}
-                    <div className="mt-3.5 flex items-center justify-between gap-2">
+                    <div className="mt-4 flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-xs font-medium w-fit">
                         <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
                         Open to opportunities
                       </div>
-                      {mounted && (
                         <Button
                           variant="outline"
                           size="icon"
-                          className="w-8 h-8 rounded-full border-border/60 hover:border-primary/50 text-muted-foreground hover:text-foreground cursor-pointer shrink-0"
+                          className="w-10 h-10 rounded-full border-border/60 hover:border-brand/50 text-muted-foreground hover:text-foreground cursor-pointer shrink-0 relative overflow-hidden"
                           onClick={handleToggleTheme}
-                          aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
+                          aria-label={mounted ? `Switch to ${isDark ? "light" : "dark"} mode` : "Toggle theme"}
                         >
-                          {theme === "dark" ? (
-                            <Sun className="w-4 h-4 text-amber-400" />
-                          ) : (
-                            <Moon className="w-4 h-4 text-indigo-500" />
-                          )}
+                          <AnimatePresence mode="wait" initial={false}>
+                            {mounted ? (
+                              <motion.div
+                                key={isDark ? "dark" : "light"}
+                                initial={{ y: 11, rotate: isDark ? 35 : -45, scale: 0.5, opacity: 0 }}
+                                animate={{ y: 0, rotate: 0, scale: 1, opacity: 1 }}
+                                exit={{ y: 10, rotate: isDark ? -35 : 45, scale: 0.5, opacity: 0 }}
+                                transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+                                className="flex items-center justify-center"
+                              >
+                                {isDark ? (
+                                  <Sun className="w-4 h-4 text-amber-400" />
+                                ) : (
+                                  <Moon className="w-4 h-4 text-indigo-500" />
+                                )}
+                              </motion.div>
+                            ) : (
+                              <span className="w-4 h-4 block" aria-hidden="true" />
+                            )}
+                          </AnimatePresence>
                         </Button>
-                      )}
                     </div>
 
-                    {/* Navigation Links with staggered animation */}
-                    <nav className="mt-5 flex flex-col space-y-1">
+                    <nav className="mt-6 flex flex-col space-y-1">
                       {navItems.map((item, idx) => {
                         const isActive = pathname === "/" && activeSection === item.id;
                         return (
@@ -416,8 +475,8 @@ export function Navbar() {
                             className={cn(
                               "flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all group",
                               isActive
-                                ? "bg-primary text-primary-foreground font-semibold shadow-xs"
-                                : "text-foreground/80 hover:text-foreground hover:bg-accent/70 active:bg-accent"
+                                ? "bg-brand text-brand-foreground font-semibold shadow-xs"
+                                : "text-foreground/80 hover:text-foreground hover:bg-accent active:bg-accent"
                             )}
                           >
                             <span>{item.label}</span>
@@ -425,8 +484,8 @@ export function Navbar() {
                               className={cn(
                                 "w-4 h-4 transition-all",
                                 isActive
-                                  ? "text-primary-foreground translate-x-0.5"
-                                  : "text-muted-foreground/50 group-hover:text-primary group-hover:translate-x-0.5"
+                                  ? "text-brand-foreground translate-x-0.5"
+                                  : "text-muted-foreground/50 group-hover:text-brand group-hover:translate-x-0.5"
                               )}
                             />
                           </motion.a>
@@ -435,8 +494,7 @@ export function Navbar() {
                     </nav>
                   </div>
 
-                  {/* Bottom Section: CTA & Quick Contact */}
-                  <div className="pt-4 border-t border-border/70 space-y-3 mt-auto">
+                  <div className="pt-5 border-t border-border/70 space-y-3 mt-auto">
                     <Button
                       size="default"
                       className="w-full rounded-xl font-medium shadow-sm text-sm"
@@ -458,7 +516,7 @@ export function Navbar() {
                         href="https://github.com/kishoreabc"
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="w-9 h-9 rounded-full bg-muted/60 hover:bg-muted flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
+                        className="w-10 h-10 rounded-full bg-muted/60 hover:bg-muted flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
                         aria-label="GitHub Profile"
                       >
                         <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
@@ -469,7 +527,7 @@ export function Navbar() {
                         href="https://linkedin.com/in/kishore-r"
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="w-9 h-9 rounded-full bg-muted/60 hover:bg-muted flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
+                        className="w-10 h-10 rounded-full bg-muted/60 hover:bg-muted flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
                         aria-label="LinkedIn Profile"
                       >
                         <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
@@ -478,7 +536,7 @@ export function Navbar() {
                       </a>
                       <a
                         href="mailto:Kishorehp134@gmail.com"
-                        className="w-9 h-9 rounded-full bg-muted/60 hover:bg-muted flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
+                        className="w-10 h-10 rounded-full bg-muted/60 hover:bg-muted flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
                         aria-label="Send Email"
                       >
                         <Mail className="w-4 h-4" />
@@ -486,7 +544,7 @@ export function Navbar() {
                     </div>
 
                     <div className="flex items-center justify-center gap-1 text-[11px] text-muted-foreground font-mono">
-                      <MapPin className="w-3 h-3 text-primary/70" />
+                      <MapPin className="w-3 h-3 text-brand/70" />
                       Salem, Tamil Nadu, India
                     </div>
                   </div>
