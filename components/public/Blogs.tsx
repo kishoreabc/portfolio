@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { motion } from "motion/react";
 import { BlogPost, SocialLink } from "@prisma/client";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
@@ -13,6 +14,7 @@ import {
   Sparkles,
   Eye,
 } from "lucide-react";
+import { ScrollReveal } from "@/components/ui/ScrollReveal";
 
 interface BlogsProps {
   blogs: BlogPost[];
@@ -26,6 +28,11 @@ export function LinkedInIcon({ className = "w-3.5 h-3.5" }: { className?: string
     </svg>
   );
 }
+
+const cardHover = {
+  hover: { y: -6, scale: 1.005 },
+  tap: { scale: 0.98 },
+};
 
 export function Blogs({ blogs, socialLinks = [] }: BlogsProps) {
   const [selectedBlog, setSelectedBlog] = useState<BlogPost | null>(null);
@@ -53,7 +60,7 @@ export function Blogs({ blogs, socialLinks = [] }: BlogsProps) {
 
       <div className="container-portfolio space-y-10">
         {/* Header - Fully Centered */}
-        <div className="text-center space-y-3 max-w-2xl mx-auto">
+        <ScrollReveal variant="fadeUp" delay={0} className="text-center space-y-3 max-w-2xl mx-auto">
           <div className="inline-flex items-center gap-2 justify-center">
             <Badge
               variant="outline"
@@ -71,120 +78,139 @@ export function Blogs({ blogs, socialLinks = [] }: BlogsProps) {
           <p className="text-muted-foreground text-sm leading-relaxed max-w-xl mx-auto">
             In-depth engineering deep-dives, architectural breakdowns, and AI case studies published on LinkedIn.
           </p>
-        </div>
+        </ScrollReveal>
 
         {/* Centered Responsive Grid or Empty State */}
         {displayBlogs.length === 0 ? (
-          <div className="text-center py-12 text-muted-foreground text-sm font-mono">
+          <ScrollReveal variant="fadeIn" delay={0.1} className="text-center py-12 text-muted-foreground text-sm font-mono">
             No published articles at the moment.
-          </div>
+          </ScrollReveal>
         ) : (
           <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 max-w-6xl mx-auto">
             {displayBlogs.map((blog, idx) => {
               const articleUrl = blog.canonicalUrl || `/blog/${blog.slug}`;
 
               return (
-                <Card
+                <motion.div
                   key={blog.id}
-                  className="card-glow-border border-border/70 bg-card/90 h-full hover:border-[#0A66C2]/70 hover:shadow-2xl hover:shadow-[#0A66C2]/15 hover:-translate-y-2 transition-all duration-300 p-6 flex flex-col justify-between space-y-5 rounded-2xl group relative overflow-hidden scroll-reveal"
-                  data-delay={((idx % 3) + 1).toString()}
+                  initial="hidden"
+                  whileInView="visible"
+                  viewport={{ once: true, margin: "-60px" }}
+                  variants={{
+                    hidden: { opacity: 0, y: 24 },
+                    visible: {
+                      opacity: 1,
+                      y: 0,
+                      transition: { type: "spring", stiffness: 350, damping: 28 },
+                    },
+                  }}
+                  transition={{ delay: idx * 0.06 }}
+                  className="flex"
                 >
-                  <div className="space-y-4">
-                    {/* Top Bar: Badges & Reading Info */}
-                    <div className="flex items-center justify-between gap-2 flex-wrap">
-                      <div className="flex items-center gap-2">
-                        <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#0A66C2] dark:text-[#70B5F9] bg-[#0A66C2]/10 px-2.5 py-0.5 rounded-full border border-[#0A66C2]/20 font-mono">
-                          <LinkedInIcon className="w-3 h-3" /> Post
-                        </span>
-                        {blog.featured && (
-                          <Badge variant="default" className="text-[10px] px-2 py-0.5 shadow-xs">
-                            Featured
-                          </Badge>
-                        )}
+                  <motion.div
+                    whileHover={cardHover.hover}
+                    whileTap={cardHover.tap}
+                    className="card-glow-border border-border/70 bg-card/90 h-full p-6 flex flex-col justify-between space-y-5 rounded-2xl group relative overflow-hidden"
+                  >
+                    <div className="space-y-4">
+                      {/* Top Bar: Badges & Reading Info */}
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <div className="flex items-center gap-2">
+                          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#0A66C2] dark:text-[#70B5F9] bg-[#0A66C2]/10 px-2.5 py-0.5 rounded-full border border-[#0A66C2]/20 font-mono">
+                            <LinkedInIcon className="w-3 h-3" /> Post
+                          </span>
+                          {blog.featured && (
+                            <Badge variant="default" className="text-[10px] px-2 py-0.5 shadow-xs">
+                              Featured
+                            </Badge>
+                          )}
+                        </div>
+
+                        <div className="flex items-center gap-2 text-[11px] font-mono text-muted-foreground">
+                          {blog.readTime && (
+                            <span className="flex items-center gap-1">
+                              <Clock className="w-3 h-3 text-primary/80" /> {blog.readTime}
+                            </span>
+                          )}
+                          {blog.publishedAt && (
+                            <span className="flex items-center gap-1 text-muted-foreground/80">
+                              <Calendar className="w-3 h-3" />
+                              {new Date(blog.publishedAt).toLocaleDateString("en-US", {
+                                month: "short",
+                                year: "numeric",
+                              })}
+                            </span>
+                          )}
+                        </div>
                       </div>
 
-                      <div className="flex items-center gap-2 text-[11px] font-mono text-muted-foreground">
-                        {blog.readTime && (
-                          <span className="flex items-center gap-1">
-                            <Clock className="w-3 h-3 text-primary/80" /> {blog.readTime}
-                          </span>
-                        )}
-                        {blog.publishedAt && (
-                          <span className="flex items-center gap-1 text-muted-foreground/80">
-                            <Calendar className="w-3 h-3" />
-                            {new Date(blog.publishedAt).toLocaleDateString("en-US", {
-                              month: "short",
-                              year: "numeric",
-                            })}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Title */}
-                    <div className="space-y-2">
-                      <a
-                        href={articleUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="font-bold text-lg text-foreground group-hover:text-[#0A66C2] dark:group-hover:text-[#70B5F9] transition-colors leading-snug line-clamp-2 break-words block hover:underline"
-                        title="Read article on LinkedIn"
-                      >
-                        {blog.title}
-                      </a>
-
-                      {/* Summary */}
-                      <p className="text-xs text-muted-foreground leading-relaxed line-clamp-3 break-words">
-                        {blog.summary}
-                      </p>
-                    </div>
-
-                    {/* Tags */}
-                    <div className="flex flex-wrap gap-1.5 pt-1">
-                      {blog.tags.slice(0, 3).map((tag) => (
-                        <Badge
-                          key={tag}
-                          variant="secondary"
-                          className="text-[10px] px-2 py-0.5 bg-muted/60 hover:bg-muted font-mono"
+                      {/* Title */}
+                      <div className="space-y-2">
+                        <a
+                          href={articleUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="font-bold text-lg text-foreground group-hover:text-[#0A66C2] dark:group-hover:text-[#70B5F9] transition-colors leading-snug line-clamp-2 break-words block hover:underline"
+                          title="Read article on LinkedIn"
                         >
-                          #{tag}
-                        </Badge>
-                      ))}
-                      {blog.tags.length > 3 && (
-                        <span className="text-[10px] text-muted-foreground font-mono self-center">
-                          +{blog.tags.length - 3}
-                        </span>
-                      )}
+                          {blog.title}
+                        </a>
+
+                        {/* Summary */}
+                        <p className="text-xs text-muted-foreground leading-relaxed line-clamp-3 break-words">
+                          {blog.summary}
+                        </p>
+                      </div>
+
+                      {/* Tags */}
+                      <div className="flex flex-wrap gap-1.5 pt-1">
+                        {blog.tags.slice(0, 3).map((tag) => (
+                          <motion.span
+                            key={tag}
+                            whileHover={{ scale: 1.05 }}
+                            className="text-[10px] px-2 py-0.5 bg-muted/60 hover:bg-muted font-mono"
+                          >
+                            <Badge variant="secondary" className="text-[10px] px-2 py-0.5 bg-muted/60 hover:bg-muted font-mono">
+                              #{tag}
+                            </Badge>
+                          </motion.span>
+                        ))}
+                        {blog.tags.length > 3 && (
+                          <span className="text-[10px] text-muted-foreground font-mono self-center">
+                            +{blog.tags.length - 3}
+                          </span>
+                        )}
+                      </div>
                     </div>
-                  </div>
 
-                  {/* Card Footer: Action buttons */}
-                  <div className="pt-4 border-t border-border/50 flex items-center justify-between gap-2 mt-auto">
-                    {articleUrl !== "#" ? (
-                      <a
-                        href={articleUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-1.5 h-8 text-xs px-3.5 rounded-full bg-[#0A66C2] hover:bg-[#004182] text-white font-medium transition-all shadow-xs cursor-pointer"
+                    {/* Card Footer: Action buttons */}
+                    <div className="pt-4 border-t border-border/50 flex items-center justify-between gap-2 mt-auto">
+                      {articleUrl !== "#" ? (
+                        <a
+                          href={articleUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1.5 h-8 text-xs px-3.5 rounded-full bg-[#0A66C2] hover:bg-[#004182] text-white font-medium transition-all shadow-xs cursor-pointer hover:scale-105 transition-transform duration-200"
+                        >
+                          <LinkedInIcon className="w-3.5 h-3.5" /> Read on LinkedIn{" "}
+                          <ExternalLink className="w-3 h-3 ml-0.5" />
+                        </a>
+                      ) : (
+                        <div />
+                      )}
+
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => handleOpenModal(blog)}
+                        className="h-8 text-xs px-3 rounded-full border-border/70 hover:border-primary/50 text-muted-foreground hover:text-foreground gap-1.5 font-medium transition-all shadow-xs cursor-pointer hover:scale-105 transition-transform duration-200"
+                        title="Quick preview summary on page"
                       >
-                        <LinkedInIcon className="w-3.5 h-3.5" /> Read on LinkedIn{" "}
-                        <ExternalLink className="w-3 h-3 ml-0.5" />
-                      </a>
-                    ) : (
-                      <div />
-                    )}
-
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => handleOpenModal(blog)}
-                      className="h-8 text-xs px-3 rounded-full border-border/70 hover:border-primary/50 text-muted-foreground hover:text-foreground gap-1.5 font-medium transition-all shadow-xs cursor-pointer"
-                      title="Quick preview summary on page"
-                    >
-                      <Eye className="w-3.5 h-3.5" /> Quick Read
-                    </Button>
-                  </div>
-                </Card>
+                        <Eye className="w-3.5 h-3.5" /> Quick Read
+                      </Button>
+                    </div>
+                  </motion.div>
+                </motion.div>
               );
             })}
           </div>
@@ -192,18 +218,18 @@ export function Blogs({ blogs, socialLinks = [] }: BlogsProps) {
 
         {/* Bottom Centered CTA */}
         {linkedinLink && (
-          <div className="text-center pt-2">
+          <ScrollReveal variant="fadeUp" delay={0.2} className="text-center pt-2">
             <a
               href={linkedinLink}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-2 h-9 px-5 rounded-full text-xs font-mono border border-border/70 bg-card/60 hover:bg-[#0A66C2]/10 hover:border-[#0A66C2]/40 hover:text-[#0A66C2] dark:hover:text-[#70B5F9] transition-all shadow-xs"
+              className="inline-flex items-center gap-2 h-9 px-5 rounded-full text-xs font-mono border border-border/70 bg-card/60 hover:bg-[#0A66C2]/10 hover:border-[#0A66C2]/40 hover:text-[#0A66C2] dark:hover:text-[#70B5F9] transition-all shadow-xs hover:-translate-y-1 transition-transform duration-300"
             >
               <LinkedInIcon className="w-3.5 h-3.5 text-[#0A66C2] dark:text-[#70B5F9]" />
               Follow on LinkedIn for Latest AI Write-ups
               <ExternalLink className="w-3 h-3 text-muted-foreground" />
             </a>
-          </div>
+          </ScrollReveal>
         )}
       </div>
 

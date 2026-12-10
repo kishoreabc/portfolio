@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { motion } from "motion/react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { SkillSchema, SkillFormData } from "@/lib/validations";
@@ -93,6 +94,13 @@ function SkillDialogContent({
 
   return (
     <DialogContent className="sm:max-w-4xl lg:max-w-5xl w-[95vw] max-h-[92vh] overflow-y-auto overflow-x-hidden p-6 sm:p-8">
+      <motion.div
+        initial={{ opacity: 0, scale: 0.95, y: 12 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        exit={{ opacity: 0, scale: 0.95, y: 12 }}
+        transition={{ type: "spring", stiffness: 500, damping: 30 }}
+        className="space-y-6"
+      >
         <DialogHeader>
           <DialogTitle>{skill ? "Edit Skill" : "Add Skill Badge"}</DialogTitle>
         </DialogHeader>
@@ -143,6 +151,7 @@ function SkillDialogContent({
             </Button>
           </div>
         </form>
+      </motion.div>
       </DialogContent>
   );
 }

@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { motion } from "motion/react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { GraduationCap, MapPin, Mail } from "lucide-react";
+import { ScrollReveal } from "@/components/ui/ScrollReveal";
 import { SiteConfig, Education } from "@prisma/client";
 
 interface AboutProps {
@@ -39,7 +41,7 @@ export function About({ config, educationList, initialSolvedCount }: AboutProps)
     <section id="about" className="section-padding bg-card/20 relative border-t border-border/40 overflow-hidden">
       <div className="container-portfolio space-y-12">
         {/* Section Header */}
-        <div className="text-center space-y-3 max-w-2xl mx-auto">
+        <ScrollReveal variant="fadeUp" delay={0} className="text-center space-y-3 max-w-2xl mx-auto">
           <Badge variant="outline" className="px-3.5 py-1 rounded-full text-xs font-mono border-primary/30 text-primary">
             About Kishore R
           </Badge>
@@ -49,11 +51,11 @@ export function About({ config, educationList, initialSolvedCount }: AboutProps)
           <p className="text-muted-foreground text-sm">
             Bridging fundamental Data Structures & Algorithms with modern Generative AI engineering.
           </p>
-        </div>
+        </ScrollReveal>
 
         <div className="grid gap-8 lg:grid-cols-12 items-start">
           {/* Personal Bio Card */}
-          <div className="lg:col-span-6 space-y-6 scroll-reveal" data-delay="1">
+          <ScrollReveal variant="fadeUp" delay={0.08} className="lg:col-span-6 space-y-6">
             <Card className="card-glow-border border-border/70 bg-card/90 p-6 sm:p-8 space-y-6 hover:border-primary/40 hover:shadow-xl transition-all duration-300">
               {config?.avatarUrl && (
                 <div className="flex items-center gap-4 pb-4 border-b border-border/60">
@@ -99,20 +101,34 @@ export function About({ config, educationList, initialSolvedCount }: AboutProps)
             </Card>
 
             {/* Core Metrics */}
-            <div className="grid grid-cols-2 gap-4">
+            <motion.div
+              layout
+              whileHover={{ scale: 1.02 }}
+              className="grid grid-cols-2 gap-4"
+            >
               <Card className="card-glow-border border-border/70 bg-card/90 p-4 text-center hover:-translate-y-1.5 hover:border-primary/50 hover:shadow-xl hover:shadow-primary/10 transition-all duration-300 group">
-                <p className="text-2xl font-bold text-gradient group-hover:scale-105 transition-transform">8.33</p>
+                <motion.p
+                  whileHover={{ scale: 1.05 }}
+                  className="text-2xl font-bold text-gradient transition-transform"
+                >
+                  8.33
+                </motion.p>
                 <p className="text-xs text-muted-foreground mt-0.5">B.Tech CGPA</p>
               </Card>
               <Card className="card-glow-border border-border/70 bg-card/90 p-4 text-center hover:-translate-y-1.5 hover:border-primary/50 hover:shadow-xl hover:shadow-primary/10 transition-all duration-300 group">
-                <p className="text-2xl font-bold text-gradient group-hover:scale-105 transition-transform">{solvedCount}+</p>
+                <motion.p
+                  whileHover={{ scale: 1.05 }}
+                  className="text-2xl font-bold text-gradient transition-transform"
+                >
+                  {solvedCount}+
+                </motion.p>
                 <p className="text-xs text-muted-foreground mt-0.5">LeetCode Solved</p>
               </Card>
-            </div>
-          </div>
+            </motion.div>
+          </ScrollReveal>
 
           {/* Education Timeline */}
-          <div className="lg:col-span-6 space-y-4 scroll-reveal" data-delay="2">
+          <ScrollReveal variant="fadeUp" delay={0.16} className="lg:col-span-6 space-y-4">
             <h3 className="text-lg font-bold flex items-center gap-2 mb-4">
               <GraduationCap className="w-5 h-5 text-primary" />
               Education Timeline
@@ -148,7 +164,7 @@ export function About({ config, educationList, initialSolvedCount }: AboutProps)
                 </div>
               ))}
             </div>
-          </div>
+          </ScrollReveal>
         </div>
       </div>
     </section>

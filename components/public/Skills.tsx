@@ -1,13 +1,25 @@
 "use client";
 
+import { motion } from "motion/react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skill } from "@prisma/client";
 import { Cpu, Code, Database, Wrench } from "lucide-react";
+import { ScrollReveal } from "@/components/ui/ScrollReveal";
 
 interface SkillsProps {
   skills: Skill[];
 }
+
+const iconVariants = {
+  hover: { scale: 1.1, rotate: 6 },
+  tap: { scale: 0.9 },
+};
+
+const badgeHover = {
+  hover: { scale: 1.1, y: -2 },
+  tap: { scale: 0.95 },
+};
 
 export function Skills({ skills }: SkillsProps) {
   const categories = [
@@ -21,7 +33,7 @@ export function Skills({ skills }: SkillsProps) {
     <section id="skills" className="section-padding bg-background relative overflow-hidden">
       <div className="container-portfolio space-y-12">
         {/* Header */}
-        <div className="text-center space-y-3 max-w-2xl mx-auto">
+        <ScrollReveal variant="fadeUp" delay={0} className="text-center space-y-3 max-w-2xl mx-auto">
           <Badge variant="outline" className="px-3 py-1 rounded-full text-xs font-mono">
             Technical Stack
           </Badge>
@@ -31,7 +43,7 @@ export function Skills({ skills }: SkillsProps) {
           <p className="text-muted-foreground text-sm">
             Core stack powering my intelligent systems, machine learning models, and RAG pipelines.
           </p>
-        </div>
+        </ScrollReveal>
 
         {/* Category Grid */}
         <div className="grid gap-6 md:grid-cols-2">
@@ -40,35 +52,52 @@ export function Skills({ skills }: SkillsProps) {
             const catSkills = skills.filter((s) => s.category === cat.categoryKey && s.published);
 
             return (
-              <div
+              <ScrollReveal
                 key={cat.categoryKey}
-                className="scroll-reveal"
-                data-delay={((idx % 2) + 1).toString()}
+                variant="fadeUp"
+                delay={0.1 + idx * 0.08}
               >
-                <Card className="card-glow-border border-border/70 bg-card/90 h-full hover:border-primary/50 hover:shadow-xl hover:-translate-y-1.5 transition-all duration-300 shadow-xs group">
-                  <CardHeader className="flex flex-row items-center gap-3 pb-3">
-                    <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary group-hover:scale-110 group-hover:rotate-6 transition-transform duration-300 shrink-0">
-                      <Icon className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <CardTitle className="text-base font-semibold group-hover:text-primary transition-colors">{cat.title}</CardTitle>
-                    </div>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="flex flex-wrap gap-2 pt-1">
-                      {catSkills.map((skill) => (
-                        <Badge
-                          key={skill.id}
-                          variant="secondary"
-                          className="px-3 py-1.5 text-xs font-medium bg-accent/60 hover:bg-primary hover:text-primary-foreground hover:scale-110 hover:shadow-md transition-all duration-200 cursor-default shadow-2xs select-none"
+                <motion.div
+                  whileHover={{ y: -6 }}
+                  whileTap={{ scale: 0.98 }}
+                  transition={{ type: "spring", stiffness: 400, damping: 28 }}
+                  className="flex flex-col h-full"
+                >
+                  <Card className="card-glow-border border-border/70 bg-card/90 h-full flex flex-col group hover:border-primary/50 hover:shadow-xl hover:-translate-y-1.5 transition-all duration-300 shadow-xs">
+                    <CardHeader className="flex flex-row items-center gap-3 pb-3">
+                      <motion.div
+                        whileHover={iconVariants.hover}
+                        whileTap={iconVariants.tap}
+                        className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary shrink-0 transition-transform duration-300"
+                      >
+                        <Icon className="w-5 h-5" />
+                      </motion.div>
+                      <div>
+                        <motion.h3
+                          whileHover={{ x: 4 }}
+                          className="text-base font-semibold group-hover:text-primary transition-colors"
                         >
-                          {skill.name}
-                        </Badge>
-                      ))}
-                    </div>
-                  </CardContent>
-                </Card>
-              </div>
+                          {cat.title}
+                        </motion.h3>
+                      </div>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="flex flex-wrap gap-2 pt-1">
+                        {catSkills.map((skill) => (
+                          <motion.span
+                            key={skill.id}
+                            whileHover={badgeHover.hover}
+                            whileTap={badgeHover.tap}
+                            className="px-3 py-1.5 text-xs font-medium bg-accent/60 hover:bg-primary hover:text-primary-foreground shadow-2xs select-none whitespace-nowrap"
+                          >
+                            {skill.name}
+                          </motion.span>
+                        ))}
+                      </div>
+                    </CardContent>
+                  </Card>
+                </motion.div>
+              </ScrollReveal>
             );
           })}
         </div>

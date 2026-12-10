@@ -7,6 +7,7 @@ import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { VoiceAgent } from "@/components/ai/VoiceAgent";
+import { FollowCursor } from "@/components/ui/FollowCursor";
 import "./globals.css";
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.kishoreabc.dev";
@@ -230,9 +231,12 @@ export default async function RootLayout({
           disableTransitionOnChange
         >
           <TooltipProvider>
-            {children}
-            <Toaster richColors position="top-right" closeButton />
-            <VoiceAgent />
+            <div style={{ viewTransitionName: "root" }}>
+              {children}
+              <Toaster richColors position="top-right" closeButton />
+              <VoiceAgent />
+              <FollowCursor />
+            </div>
           </TooltipProvider>
         </ThemeProvider>
       </body>

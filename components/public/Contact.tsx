@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { motion, AnimatePresence } from "motion/react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ContactSchema, ContactFormData } from "@/lib/validations";
@@ -11,7 +12,10 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Mail, MapPin, Send, Loader2, CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
+import { ScrollReveal } from "@/components/ui/ScrollReveal";
 import { SiteConfig } from "@prisma/client";
+
+const MotionButton = motion(Button);
 
 interface ContactProps {
   config: SiteConfig | null;
@@ -59,7 +63,7 @@ export function Contact({ config }: ContactProps) {
     <section id="contact" className="section-padding bg-card/20 relative border-t border-border/40 overflow-hidden">
       <div className="container-portfolio space-y-12">
         {/* Header */}
-        <div className="text-center space-y-3 max-w-2xl mx-auto">
+        <ScrollReveal variant="fadeUp" delay={0} className="text-center space-y-3 max-w-2xl mx-auto">
           <Badge variant="outline" className="px-3 py-1 rounded-full text-xs font-mono">
             Get In Touch
           </Badge>
@@ -69,19 +73,25 @@ export function Contact({ config }: ContactProps) {
           <p className="text-muted-foreground text-sm">
             Open to AI/ML & Generative AI opportunities, collaborations, and discussions.
           </p>
-        </div>
+        </ScrollReveal>
 
         <div className="grid gap-8 lg:grid-cols-12 max-w-5xl mx-auto items-start">
           {/* Info Card */}
-          <div className="lg:col-span-5 space-y-6 scroll-reveal" data-delay="1">
-            <Card className="card-glow-border border-border/70 bg-card/90 p-6 space-y-6 hover:border-primary/40 hover:shadow-xl transition-all duration-300">
+          <ScrollReveal variant="fadeUp" delay={0.08} className="lg:col-span-5 space-y-6">
+            <motion.div
+              whileHover={{ x: 4 }}
+              className="card-glow-border border-border/70 bg-card/90 p-6 space-y-6 hover:border-primary/40 hover:shadow-xl transition-all duration-300"
+            >
               <h3 className="font-bold text-lg text-foreground">Contact Information</h3>
               <p className="text-xs text-muted-foreground leading-relaxed">
                 Feel free to send a message regarding AI/ML engineer roles, project collaborations, or technical questions.
               </p>
 
               <div className="space-y-4 pt-2 text-xs">
-                <div className="flex items-center gap-3 group">
+                <motion.div
+                  whileHover={{ x: 4 }}
+                  className="flex items-center gap-3 group"
+                >
                   <div className="w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center text-primary shrink-0 group-hover:scale-110 transition-transform">
                     <Mail className="w-4 h-4" />
                   </div>
@@ -91,9 +101,12 @@ export function Contact({ config }: ContactProps) {
                       {config?.contactEmail ?? "Kishorehp134@gmail.com"}
                     </a>
                   </div>
-                </div>
+                </motion.div>
 
-                <div className="flex items-center gap-3 group">
+                <motion.div
+                  whileHover={{ x: 4 }}
+                  className="flex items-center gap-3 group"
+                >
                   <div className="w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center text-primary shrink-0 group-hover:scale-110 transition-transform">
                     <MapPin className="w-4 h-4" />
                   </div>
@@ -101,34 +114,47 @@ export function Contact({ config }: ContactProps) {
                     <p className="font-semibold text-foreground">Location</p>
                     <p className="text-muted-foreground">{config?.location ?? "Salem, Tamil Nadu, India"}</p>
                   </div>
-                </div>
+                </motion.div>
               </div>
-
-        
-            </Card>
-          </div>
+            </motion.div>
+          </ScrollReveal>
 
           {/* Contact Form */}
-          <div className="lg:col-span-7 scroll-reveal" data-delay="2">
-            <Card className="card-glow-border border-border/70 bg-card/90 p-6 sm:p-8 hover:border-primary/40 hover:shadow-xl transition-all duration-300">
+          <ScrollReveal variant="fadeUp" delay={0.16} className="lg:col-span-7">
+            <motion.div
+              whileHover={{ x: 4 }}
+              className="card-glow-border border-border/70 bg-card/90 p-6 sm:p-8 hover:border-primary/40 hover:shadow-xl transition-all duration-300"
+            >
               {sentSuccess ? (
-                <div className="text-center py-12 space-y-4">
-                  <div className="mx-auto w-14 h-14 rounded-full bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-500">
-                    <CheckCircle2 className="w-7 h-7" />
-                  </div>
-                  <h3 className="text-xl font-bold">Message Sent Successfully!</h3>
-                  <p className="text-xs text-muted-foreground max-w-md mx-auto">
-                    Thanks for reaching out! Your message has been sent to Kishore R. You will receive a response shortly.
-                  </p>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="rounded-full mt-4 cursor-pointer"
-                    onClick={() => setSentSuccess(false)}
+                <AnimatePresence mode="wait">
+                  <motion.div
+                    key="success"
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -10 }}
+                    transition={{ duration: 0.3 }}
+                    className="text-center py-12 space-y-4"
                   >
-                    Send Another Message
-                  </Button>
-                </div>
+                    <motion.div
+                      whileHover={{ scale: 1.1 }}
+                      className="mx-auto w-14 h-14 rounded-full bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-500"
+                    >
+                      <CheckCircle2 className="w-7 h-7" />
+                    </motion.div>
+                    <h3 className="text-xl font-bold">Message Sent Successfully!</h3>
+                    <p className="text-xs text-muted-foreground max-w-md mx-auto">
+                      Thanks for reaching out! Your message has been sent to Kishore R. You will receive a response shortly.
+                    </p>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="rounded-full mt-4 cursor-pointer hover:scale-105 transition-transform duration-200"
+                      onClick={() => setSentSuccess(false)}
+                    >
+                      Send Another Message
+                    </Button>
+                  </motion.div>
+                </AnimatePresence>
               ) : (
                 <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
                   {/* Honeypot field (hidden from real users) */}
@@ -141,36 +167,73 @@ export function Contact({ config }: ContactProps) {
                   />
 
                   <div className="grid sm:grid-cols-2 gap-4">
-                    <div className="space-y-1.5">
+                    <motion.div
+                      whileHover={{ x: 4 }}
+                      className="space-y-1.5"
+                    >
                       <label className="text-xs font-semibold">Your Name *</label>
-                      <Input {...register("name")} placeholder="Jane Doe" />
-                      {errors.name && <p className="text-xs text-destructive">{errors.name.message}</p>}
-                    </div>
+                      <motion.input
+                        {...register("name")}
+                        placeholder="Jane Doe"
+                        whileFocus={{ scale: 1.02 }}
+                        className="Input"
+                      />
+                      {errors.name && <motion.p whileHover={{ scale: 1.02 }} className="text-xs text-destructive">{errors.name.message}</motion.p>}
+                    </motion.div>
 
-                    <div className="space-y-1.5">
+                    <motion.div
+                      whileHover={{ x: 4 }}
+                      className="space-y-1.5"
+                    >
                       <label className="text-xs font-semibold">Your Email *</label>
-                      <Input type="email" {...register("email")} placeholder="jane@example.com" />
-                      {errors.email && <p className="text-xs text-destructive">{errors.email.message}</p>}
-                    </div>
+                      <motion.input
+                        type="email"
+                        {...register("email")}
+                        placeholder="jane@example.com"
+                        whileFocus={{ scale: 1.02 }}
+                        className="Input"
+                      />
+                      {errors.email && <motion.p whileHover={{ scale: 1.02 }} className="text-xs text-destructive">{errors.email.message}</motion.p>}
+                    </motion.div>
                   </div>
 
-                  <div className="space-y-1.5">
+                  <motion.div
+                    whileHover={{ x: 4 }}
+                    className="space-y-1.5"
+                  >
                     <label className="text-xs font-semibold">Subject *</label>
-                    <Input {...register("subject")} placeholder="AI Engineering Opportunity / Project Discussion" />
-                    {errors.subject && <p className="text-xs text-destructive">{errors.subject.message}</p>}
-                  </div>
+                    <motion.input
+                      {...register("subject")}
+                      placeholder="AI Engineering Opportunity / Project Discussion"
+                      whileFocus={{ scale: 1.02 }}
+                      className="Input"
+                    />
+                    {errors.subject && <motion.p whileHover={{ scale: 1.02 }} className="text-xs text-destructive">{errors.subject.message}</motion.p>}
+                  </motion.div>
 
-                  <div className="space-y-1.5">
+                  <motion.div
+                    whileHover={{ x: 4 }}
+                    className="space-y-1.5"
+                  >
                     <label className="text-xs font-semibold">Message *</label>
-                    <Textarea
+                    <motion.textarea
                       {...register("message")}
                       rows={5}
                       placeholder="Write your message here..."
+                      whileFocus={{ scale: 1.02 }}
+                      className="Textarea"
                     />
-                    {errors.message && <p className="text-xs text-destructive">{errors.message.message}</p>}
-                  </div>
+                    {errors.message && <motion.p whileHover={{ scale: 1.02 }} className="text-xs text-destructive">{errors.message.message}</motion.p>}
+                  </motion.div>
 
-                  <Button type="submit" size="lg" className="w-full rounded-full btn-shimmer hover:scale-[1.01] transition-transform cursor-pointer" disabled={loading}>
+                  <MotionButton
+                    type="submit"
+                    whileHover={{ scale: 1.02 }}
+                    whileTap={{ scale: 0.98 }}
+                    disabled={loading}
+                    size="lg"
+                    className="w-full rounded-full btn-shimmer cursor-pointer disabled:opacity-70 disabled:cursor-not-allowed"
+                  >
                     {loading ? (
                       <>
                         <Loader2 className="w-4 h-4 mr-2 animate-spin" /> Sending Message...
@@ -180,11 +243,11 @@ export function Contact({ config }: ContactProps) {
                         <Send className="w-4 h-4 mr-2" /> Send Message
                       </>
                     )}
-                  </Button>
+                  </MotionButton>
                 </form>
               )}
-            </Card>
-          </div>
+            </motion.div>
+          </ScrollReveal>
         </div>
       </div>
     </section>
