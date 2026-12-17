@@ -107,15 +107,15 @@ export function Hero({ config, socialLinks }: HeroProps) {
   };
 
   return (
-    <section className="relative min-h-[100vh] flex items-center justify-center overflow-hidden bg-grid">
+    <section className="relative min-h-dvh flex flex-col items-center justify-center pt-28 sm:pt-32 pb-12 sm:pb-16 overflow-hidden bg-grid">
       {/* Background ambient glows */}
       <div className="absolute top-[-10%] left-[-10%] w-[600px] h-[600px] bg-brand/10 rounded-full blur-[120px] pointer-events-none" />
       <div className="absolute top-[20%] right-[-10%] w-[500px] h-[500px] bg-[#8b5cf6]/10 rounded-full blur-[100px] pointer-events-none" />
       <div className="absolute bottom-[-20%] left-[20%] w-[400px] h-[400px] bg-[#06b6d4]/5 rounded-full blur-[80px] pointer-events-none" />
 
-      <div className="container-portfolio relative z-10 max-w-7xl w-full flex flex-col lg:flex-row items-center gap-16 px-6 sm:px-8 lg:px-0">
+      <div className="container-portfolio relative z-10 flex flex-col lg:flex-row items-center gap-12 sm:gap-14 lg:gap-16 my-auto">
         {/* Left: Content */}
-        <div className="flex-1 space-y-8">
+        <div className="flex-1 space-y-8 w-full min-w-0">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
@@ -137,7 +137,7 @@ export function Hero({ config, socialLinks }: HeroProps) {
               whileHover={buttonHover.hover}
               whileTap={buttonHover.tap}
               href="#projects"
-              className="inline-flex items-center gap-1.5 px-5 py-2 rounded-full border border-brand/40 bg-brand/10 hover:bg-brand hover:text-brand-foreground backdrop-blur text-xs font-semibold text-brand transition-all shadow-xs hover:shadow-brand/20 cursor-pointer"
+              className="group inline-flex items-center gap-1.5 px-5 py-2 rounded-full border border-brand/40 bg-brand/10 hover:bg-brand hover:text-brand-foreground backdrop-blur text-xs font-semibold text-brand transition-all shadow-xs hover:shadow-brand/20 cursor-pointer"
             >
               <Sparkles className="w-3.5 h-3.5 text-brand group-hover:text-brand-foreground group-hover:rotate-12 transition-all" />
               <span>Explore Work</span>
@@ -243,7 +243,7 @@ export function Hero({ config, socialLinks }: HeroProps) {
         </div>
 
         {/* Right: Avatar + Floating Badges */}
-        <div className="flex-1 flex justify-center lg:justify-end">
+        <div className="flex-1 flex justify-center lg:justify-end pt-6 pb-8 lg:py-0 w-full">
           <div className="relative w-full max-w-xs sm:max-w-sm flex items-center justify-center">
             <div className="absolute w-72 h-72 sm:w-80 sm:h-80 rounded-full bg-gradient-to-tr from-brand/30 via-blue-500/20 to-purple-600/20 blur-[80px] opacity-80 pointer-events-none animate-pulse-halo" />
 
@@ -276,7 +276,7 @@ export function Hero({ config, socialLinks }: HeroProps) {
               <motion.div
                 whileHover={floatingBadgeHover.hover}
                 whileTap={floatingBadgeHover.tap}
-                className="absolute top-[-10%] left-[-8%] sm:top-[-8%] sm:left-[-12%] z-20 animate-float"
+                className="absolute top-[-10%] left-0 sm:top-[-8%] sm:left-[-12%] z-20 animate-float"
               >
                 <a
                   href={githubLink}
@@ -297,7 +297,7 @@ export function Hero({ config, socialLinks }: HeroProps) {
               <motion.div
                 whileHover={floatingBadgeHover.hover}
                 whileTap={floatingBadgeHover.tap}
-                className="absolute top-[-10%] right-[-8%] sm:top-[-8%] sm:right-[-12%] z-20 animate-float-delayed"
+                className="absolute top-[-10%] right-0 sm:top-[-8%] sm:right-[-12%] z-20 animate-float-delayed"
               >
                 <a
                   href={linkedinLink}
@@ -318,7 +318,7 @@ export function Hero({ config, socialLinks }: HeroProps) {
               <motion.div
                 whileHover={floatingBadgeHover.hover}
                 whileTap={floatingBadgeHover.tap}
-                className="absolute bottom-[-12%] left-[-8%] sm:bottom-[-14%] sm:left-[-12%] z-20 animate-float-slow"
+                className="absolute bottom-[-12%] left-0 sm:bottom-[-14%] sm:left-[-12%] z-20 animate-float-slow"
               >
                 <a
                   href={leetcodeLink}
@@ -337,7 +337,7 @@ export function Hero({ config, socialLinks }: HeroProps) {
               <motion.div
                 whileHover={floatingBadgeHover.hover}
                 whileTap={floatingBadgeHover.tap}
-                className="absolute bottom-[-12%] right-[-8%] sm:bottom-[-14%] sm:right-[-12%] z-20 animate-float-delayed"
+                className="absolute bottom-[-12%] right-0 sm:bottom-[-14%] sm:right-[-12%] z-20 animate-float-delayed"
               >
                 <a
                   href={`mailto:${emailLink}`}
@@ -359,7 +359,7 @@ export function Hero({ config, socialLinks }: HeroProps) {
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.7, delay: 0.6, ease: [0.16, 1, 0.3, 1] }}
-        className="pt-16 flex justify-center"
+        className="pt-12 sm:pt-16 relative z-10 flex justify-center"
       >
         <a href="#about" aria-label="Scroll down">
           <ArrowDown className="w-5 h-5 text-muted-foreground animate-bounce" />
