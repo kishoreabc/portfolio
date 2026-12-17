@@ -13,7 +13,7 @@ import { NextRequest, NextResponse, after } from "next/server";
 import { ContactSchema } from "@/lib/validations";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { sendContactEmail } from "@/lib/email";
-import { prisma } from "@/lib/db";
+import { prisma, withDbRetry } from "@/lib/db";
 import { extractIp } from "@/lib/ai/security";
 import { draftProfessionalReply, createReplyToken } from "@/lib/ai/reply-drafter";
 
@@ -58,14 +58,16 @@ export async function POST(req: NextRequest) {
     const { name, email, subject, message } = result.data;
 
     // ── 4. Save to database immediately (< 25ms) ───────────────
-    const savedMessage = await prisma.contactMessage.create({
-      data: {
-        name,
-        email,
-        subject,
-        message,
-      },
-    });
+    const savedMessage = await withDbRetry(() =>
+      prisma.contactMessage.create({
+        data: {
+          name,
+          email,
+          subject,
+          message,
+        },
+      })
+    );
 
     // ── 5. Background AI Drafting & Resend Email Notification ───
     // Run asynchronously after the HTTP response has been sent so the visitor

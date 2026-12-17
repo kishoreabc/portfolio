@@ -137,7 +137,7 @@ export const metadata: Metadata = {
   },
 };
 
-import { prisma } from "@/lib/db";
+import { prisma, withDbRetry } from "@/lib/db";
 
 export default async function RootLayout({
   children,
@@ -147,13 +147,20 @@ export default async function RootLayout({
   let config = null;
   let socialLinks: { platform: string; url: string }[] = [];
   try {
-    const results = await prisma.$transaction([
-      prisma.siteConfig.findUnique({ where: { id: "singleton" } }),
-      prisma.socialLink.findMany({ where: { enabled: true }, orderBy: { displayOrder: "asc" } }),
-    ]);
+    const results = await withDbRetry(() =>
+      prisma.$transaction([
+        prisma.siteConfig.findUnique({ where: { id: "singleton" } }),
+        prisma.socialLink.findMany({ where: { enabled: true }, orderBy: { displayOrder: "asc" } }),
+      ])
+    );
     config = results[0];
     socialLinks = results[1];
-  } catch {}
+  } catch (error) {
+    console.warn(
+      "[RootLayout] Failed to load siteConfig/socialLinks:",
+      error instanceof Error ? error.message : error
+    );
+  }
 
   const dynamicSameAs = socialLinks.map((s) => s.url).filter(Boolean);
   const contactEmail = config?.contactEmail;

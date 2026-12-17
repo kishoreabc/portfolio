@@ -8,7 +8,7 @@
  * If the API is unavailable, we serve the last cached data.
  * If no cache exists, we return null and the UI shows manual stats.
  */
-import { prisma } from "@/lib/db";
+import { prisma, withDbRetry } from "@/lib/db";
 import { Prisma } from "@prisma/client";
 import type { LeetCodeDay, LeetCodeHeatmapData } from "@/types";
 
@@ -154,9 +154,11 @@ function buildHeatmapData(
 export async function getLeetCodeHeatmap(): Promise<LeetCodeHeatmapData | null> {
   let username = process.env.NEXT_PUBLIC_LEETCODE_USERNAME;
   if (!username) {
-    const leetSocial = await prisma.socialLink.findFirst({
-      where: { platform: { contains: "Leet", mode: "insensitive" } },
-    });
+    const leetSocial = await withDbRetry(() =>
+      prisma.socialLink.findFirst({
+        where: { platform: { contains: "Leet", mode: "insensitive" } },
+      })
+    );
     if (leetSocial?.url) {
       const match = leetSocial.url.match(/leetcode\.com\/(?:u\/)?([^/]+)/i);
       if (match) username = match[1];
@@ -167,17 +169,19 @@ export async function getLeetCodeHeatmap(): Promise<LeetCodeHeatmapData | null> 
   const CACHE_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
 
   // Check cache freshness
-  const config = await prisma.siteConfig.findUnique({
-    where: { id: "singleton" },
-    select: {
-      leetcodeCache: true,
-      leetcodeCachedAt: true,
-      leetcodeTotal: true,
-      leetcodeEasy: true,
-      leetcodeMedium: true,
-      leetcodeHard: true,
-    },
-  });
+  const config = await withDbRetry(() =>
+    prisma.siteConfig.findUnique({
+      where: { id: "singleton" },
+      select: {
+        leetcodeCache: true,
+        leetcodeCachedAt: true,
+        leetcodeTotal: true,
+        leetcodeEasy: true,
+        leetcodeMedium: true,
+        leetcodeHard: true,
+      },
+    })
+  );
 
   const cacheAge = config?.leetcodeCachedAt
     ? Date.now() - config.leetcodeCachedAt.getTime()
@@ -207,18 +211,27 @@ export async function getLeetCodeHeatmap(): Promise<LeetCodeHeatmapData | null> 
   const fresh = await fetchLeetCodeData(username);
 
   if (fresh) {
-    // Update cache and solved stats in DB
-    await prisma.siteConfig.update({
-      where: { id: "singleton" },
-      data: {
-        leetcodeCache: fresh as unknown as Prisma.InputJsonValue,
-        leetcodeCachedAt: new Date(),
-        leetcodeTotal: fresh.solvedTotal,
-        leetcodeEasy: fresh.solvedEasy,
-        leetcodeMedium: fresh.solvedMedium,
-        leetcodeHard: fresh.solvedHard,
-      },
-    });
+    // Update cache and solved stats in DB (best-effort so a cache write error never hides fresh data)
+    try {
+      await withDbRetry(() =>
+        prisma.siteConfig.update({
+          where: { id: "singleton" },
+          data: {
+            leetcodeCache: fresh as unknown as Prisma.InputJsonValue,
+            leetcodeCachedAt: new Date(),
+            leetcodeTotal: fresh.solvedTotal,
+            leetcodeEasy: fresh.solvedEasy,
+            leetcodeMedium: fresh.solvedMedium,
+            leetcodeHard: fresh.solvedHard,
+          },
+        })
+      );
+    } catch (error) {
+      console.warn(
+        "[LeetCode] Failed to persist cache:",
+        error instanceof Error ? error.message : error
+      );
+    }
     return buildHeatmapData(fresh);
   }
 

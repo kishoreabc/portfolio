@@ -1,0 +1,19 @@
+name: Database Keep-Alive Ping
+
+on:
+  workflow_dispatch:
+  schedule:
+    # Pings /api/health every 5 days (days 1, 6, 11, 16, 21, 26, 31 at 00:00 UTC)
+    # so a Supabase Free Tier database stays active before its 7-day pause window.
+    - cron: "0 0 */5 * *"
+
+jobs:
+  ping-db:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Ping Portfolio Health Endpoint
+        run: |
+          BASE_URL="${{ vars.SITE_URL || 'https://www.kishoreabc.dev' }}"
+          curl -fsS --retry 2 --retry-delay 3 --max-time 25 "${BASE_URL%/}/api/health"
+          echo ""

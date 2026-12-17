@@ -6,48 +6,50 @@
  * 100% dynamic: no hardcoded URLs or fallback arrays.
  */
 
-import { prisma } from "@/lib/db";
+import { prisma, withDbRetry } from "@/lib/db";
 import type { KnownPortfolioResources } from "@/types/ai";
 
 export async function getKnownPortfolioResources(): Promise<KnownPortfolioResources> {
   try {
-    const [config, projects, socials, blogPosts, certifications] = await prisma.$transaction([
-      prisma.siteConfig.findUnique({ where: { id: "singleton" }, select: { resumeUrl: true } }),
-      prisma.project.findMany({
-        where: { published: true },
-        orderBy: [{ featured: "desc" }, { displayOrder: "asc" }],
-        select: {
-          title: true,
-          slug: true,
-          shortDescription: true,
-          technologies: true,
-          githubUrl: true,
-          liveUrl: true,
-        },
-      }),
-      prisma.socialLink.findMany({
-        where: { enabled: true },
-        orderBy: { displayOrder: "asc" },
-        select: { platform: true, url: true },
-      }),
-      prisma.blogPost.findMany({
-        where: { published: true },
-        orderBy: [{ featured: "desc" }, { displayOrder: "asc" }, { publishedAt: "desc" }],
-        select: {
-          title: true,
-          slug: true,
-          summary: true,
-          tags: true,
-          readTime: true,
-          canonicalUrl: true,
-          publishedAt: true,
-        },
-      }),
-      prisma.certification.findMany({
-        orderBy: [{ issueDate: "desc" }, { displayOrder: "asc" }],
-        select: { title: true, issuer: true, credentialUrl: true, imageUrl: true },
-      }),
-    ]);
+    const [config, projects, socials, blogPosts, certifications] = await withDbRetry(() =>
+      prisma.$transaction([
+        prisma.siteConfig.findUnique({ where: { id: "singleton" }, select: { resumeUrl: true } }),
+        prisma.project.findMany({
+          where: { published: true },
+          orderBy: [{ featured: "desc" }, { displayOrder: "asc" }],
+          select: {
+            title: true,
+            slug: true,
+            shortDescription: true,
+            technologies: true,
+            githubUrl: true,
+            liveUrl: true,
+          },
+        }),
+        prisma.socialLink.findMany({
+          where: { enabled: true },
+          orderBy: { displayOrder: "asc" },
+          select: { platform: true, url: true },
+        }),
+        prisma.blogPost.findMany({
+          where: { published: true },
+          orderBy: [{ featured: "desc" }, { displayOrder: "asc" }, { publishedAt: "desc" }],
+          select: {
+            title: true,
+            slug: true,
+            summary: true,
+            tags: true,
+            readTime: true,
+            canonicalUrl: true,
+            publishedAt: true,
+          },
+        }),
+        prisma.certification.findMany({
+          orderBy: [{ issueDate: "desc" }, { displayOrder: "asc" }],
+          select: { title: true, issuer: true, credentialUrl: true, imageUrl: true },
+        }),
+      ])
+    );
 
     const resumeUrl: string | undefined = config?.resumeUrl?.trim() || undefined;
     let githubUrl: string | undefined = undefined;

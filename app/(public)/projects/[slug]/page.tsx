@@ -1,4 +1,4 @@
-import { prisma } from "@/lib/db";
+import { prisma, withDbRetry } from "@/lib/db";
 import { notFound } from "next/navigation";
 import { Footer } from "@/components/public/Footer";
 import { Badge } from "@/components/ui/badge";
@@ -16,7 +16,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const project = await prisma.project.findUnique({ where: { slug } });
+  const project = await withDbRetry(() => prisma.project.findUnique({ where: { slug } }));
   if (!project) return { title: "Project Not Found" };
 
   return {
@@ -37,10 +37,12 @@ export default async function ProjectDetailPage({
 }) {
   const { slug } = await params;
 
-  const [project, socialLinks] = await Promise.all([
-    prisma.project.findUnique({ where: { slug } }),
-    prisma.socialLink.findMany({ where: { enabled: true }, orderBy: { displayOrder: "asc" } }),
-  ]);
+  const [project, socialLinks] = await withDbRetry(() =>
+    prisma.$transaction([
+      prisma.project.findUnique({ where: { slug } }),
+      prisma.socialLink.findMany({ where: { enabled: true }, orderBy: { displayOrder: "asc" } }),
+    ])
+  );
 
   if (!project || !project.published) {
     notFound();

@@ -1,4 +1,4 @@
-import { prisma } from "@/lib/db";
+import { prisma, withDbRetry } from "@/lib/db";
 import { getSiteUrl } from "@/lib/utils";
 import type { MetadataRoute } from "next";
 
@@ -6,16 +6,18 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = (process.env.NODE_ENV === "production" ? "https://www.kishoreabc.dev" : getSiteUrl()).replace(/\/+$/, "");
 
   try {
-    const [projects, blogs] = await Promise.all([
-      prisma.project.findMany({
-        where: { published: true },
-        select: { slug: true, updatedAt: true },
-      }),
-      prisma.blogPost.findMany({
-        where: { published: true },
-        select: { slug: true, updatedAt: true },
-      }),
-    ]);
+    const [projects, blogs] = await withDbRetry(() =>
+      prisma.$transaction([
+        prisma.project.findMany({
+          where: { published: true },
+          select: { slug: true, updatedAt: true },
+        }),
+        prisma.blogPost.findMany({
+          where: { published: true },
+          select: { slug: true, updatedAt: true },
+        }),
+      ])
+    );
 
     const projectUrls = projects.map((p) => ({
       url: `${baseUrl}/projects/${p.slug}`,

@@ -1,4 +1,4 @@
-import { prisma } from "@/lib/db";
+import { prisma, withDbRetry } from "@/lib/db";
 import { notFound } from "next/navigation";
 import { Footer } from "@/components/public/Footer";
 import { Badge } from "@/components/ui/badge";
@@ -17,7 +17,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const blog = await prisma.blogPost.findUnique({ where: { slug } });
+  const blog = await withDbRetry(() => prisma.blogPost.findUnique({ where: { slug } }));
   if (!blog) return { title: "Blog Post Not Found" };
 
   return {
@@ -46,10 +46,12 @@ export default async function BlogDetailPage({
 }) {
   const { slug } = await params;
 
-  const [blog, socialLinks] = await Promise.all([
-    prisma.blogPost.findUnique({ where: { slug } }),
-    prisma.socialLink.findMany({ where: { enabled: true }, orderBy: { displayOrder: "asc" } }),
-  ]);
+  const [blog, socialLinks] = await withDbRetry(() =>
+    prisma.$transaction([
+      prisma.blogPost.findUnique({ where: { slug } }),
+      prisma.socialLink.findMany({ where: { enabled: true }, orderBy: { displayOrder: "asc" } }),
+    ])
+  );
 
   if (!blog || !blog.published) {
     notFound();

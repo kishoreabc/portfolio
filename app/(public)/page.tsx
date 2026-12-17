@@ -1,4 +1,4 @@
-import { prisma } from "@/lib/db";
+import { prisma, withDbRetry } from "@/lib/db";
 import { fetchGitHubHeatmap } from "@/lib/github";
 import { getLeetCodeHeatmap } from "@/lib/leetcode";
 import { Hero } from "@/components/public/Hero";
@@ -18,8 +18,8 @@ import type { Metadata } from "next";
 import type { SiteConfig, Skill, Project, Certification, BlogPost, Education, SocialLink } from "@prisma/client";
 import type { ContributionCalendar } from "@/lib/github";
 
-// Revalidate homepage every hour (ISR)
-export const revalidate = 3600;
+// Revalidate homepage every 24 hours (admin mutations also call revalidatePath("/"))
+export const revalidate = 86400;
 
 export async function generateMetadata(): Promise<Metadata> {
   let config: {
@@ -31,16 +31,18 @@ export async function generateMetadata(): Promise<Metadata> {
   } | null = null;
 
   try {
-    config = await prisma.siteConfig.findUnique({
-      where: { id: "singleton" },
-      select: {
-        seoTitle: true,
-        seoDescription: true,
-        seoKeywords: true,
-        ogImageUrl: true,
-        avatarUrl: true,
-      },
-    });
+    config = await withDbRetry(() =>
+      prisma.siteConfig.findUnique({
+        where: { id: "singleton" },
+        select: {
+          seoTitle: true,
+          seoDescription: true,
+          seoKeywords: true,
+          ogImageUrl: true,
+          avatarUrl: true,
+        },
+      })
+    );
   } catch (error) {
     console.warn(
       "[generateMetadata] Failed to fetch siteConfig:",
@@ -81,45 +83,41 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function HomePage() {
-  let config: SiteConfig | null = null;
-  let skills: Skill[] = [];
-  let projects: Project[] = [];
-  let certifications: Certification[] = [];
-  let blogs: BlogPost[] = [];
-  let educationList: Education[] = [];
-  let socialLinks: SocialLink[] = [];
-  let githubHeatmap: ContributionCalendar | null = null;
-  let leetcodeHeatmap: LeetCodeHeatmapData | null = null;
-
-  try {
-    const [dbData, ghData, lcData] = await Promise.all([
+  // Let DB errors propagate (after cold-start retries) so Next.js ISR never
+  // overwrites a valid cached page with an empty fallback render.
+  // External API fetches are isolated so GitHub/LeetCode errors don't hide DB data.
+  const [dbData, githubHeatmap, leetcodeHeatmap] = await Promise.all([
+    withDbRetry(() =>
       prisma.$transaction([
         prisma.siteConfig.findUnique({ where: { id: "singleton" } }),
         prisma.skill.findMany({ orderBy: [{ category: "asc" }, { displayOrder: "asc" }] }),
         prisma.project.findMany({ orderBy: { displayOrder: "asc" } }),
         prisma.certification.findMany({ orderBy: [{ issueDate: "desc" }, { displayOrder: "asc" }] }),
-        prisma.blogPost.findMany({ where: { published: true }, orderBy: [{ featured: "desc" }, { displayOrder: "asc" }, { publishedAt: "desc" }] }),
+        prisma.blogPost.findMany({
+          where: { published: true },
+          orderBy: [{ featured: "desc" }, { displayOrder: "asc" }, { publishedAt: "desc" }],
+        }),
         prisma.education.findMany({ orderBy: { displayOrder: "asc" } }),
         prisma.socialLink.findMany({ where: { enabled: true }, orderBy: { displayOrder: "asc" } }),
-      ]),
-      fetchGitHubHeatmap(),
-      getLeetCodeHeatmap(),
-    ]);
-    config = dbData[0];
-    skills = dbData[1];
-    projects = dbData[2];
-    certifications = dbData[3];
-    blogs = dbData[4];
-    educationList = dbData[5];
-    socialLinks = dbData[6];
-    githubHeatmap = ghData;
-    leetcodeHeatmap = lcData;
-  } catch (error) {
-    console.warn(
-      "[HomePage] Database or external fetch error during render/build:",
-      error instanceof Error ? error.message : error
-    );
-  }
+      ])
+    ),
+    fetchGitHubHeatmap().catch((error): ContributionCalendar | null => {
+      console.warn(
+        "[HomePage] GitHub heatmap fetch failed:",
+        error instanceof Error ? error.message : error
+      );
+      return null;
+    }),
+    getLeetCodeHeatmap().catch((error): LeetCodeHeatmapData | null => {
+      console.warn(
+        "[HomePage] LeetCode heatmap fetch failed:",
+        error instanceof Error ? error.message : error
+      );
+      return null;
+    }),
+  ]);
+
+  const [config, skills, projects, certifications, blogs, educationList, socialLinks] = dbData;
 
   const journeyEntries = (Array.isArray(config?.journeyEntries)
     ? config.journeyEntries

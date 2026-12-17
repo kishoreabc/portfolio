@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { prisma } from "@/lib/db";
+import { prisma, withDbRetry } from "@/lib/db";
 import { extractIp } from "@/lib/ai/security";
 
 // Bot / scraper detection pattern
@@ -27,9 +27,11 @@ setInterval(() => {
  */
 export async function GET() {
   try {
-    const counter = await prisma.siteVisitorCounter.findUnique({
-      where: { id: "singleton" },
-    });
+    const counter = await withDbRetry(() =>
+      prisma.siteVisitorCounter.findUnique({
+        where: { id: "singleton" },
+      })
+    );
 
     return NextResponse.json(
       { totalVisits: counter?.totalVisits ?? 0 },
@@ -60,9 +62,11 @@ export async function POST(req: NextRequest) {
 
     // Ignore bots and crawlers to avoid inflating the count
     if (BOT_REGEX.test(userAgent)) {
-      const counter = await prisma.siteVisitorCounter.findUnique({
-        where: { id: "singleton" },
-      });
+      const counter = await withDbRetry(() =>
+        prisma.siteVisitorCounter.findUnique({
+          where: { id: "singleton" },
+        })
+      );
       return NextResponse.json(
         { totalVisits: counter?.totalVisits ?? 0, ignored: true },
         {
@@ -79,9 +83,11 @@ export async function POST(req: NextRequest) {
     const seenUntil = seenIps.get(ip);
     if (seenUntil && now < seenUntil) {
       // Already counted recently — return current count without incrementing
-      const counter = await prisma.siteVisitorCounter.findUnique({
-        where: { id: "singleton" },
-      });
+      const counter = await withDbRetry(() =>
+        prisma.siteVisitorCounter.findUnique({
+          where: { id: "singleton" },
+        })
+      );
       return NextResponse.json(
         { totalVisits: counter?.totalVisits ?? 0 },
         {
@@ -92,18 +98,20 @@ export async function POST(req: NextRequest) {
     seenIps.set(ip, now + DEDUP_WINDOW_MS);
 
     // Atomic increment via upsert - persistent across redeploys
-    const counter = await prisma.siteVisitorCounter.upsert({
-      where: { id: "singleton" },
-      create: {
-        id: "singleton",
-        totalVisits: 1,
-        lastVisitedAt: new Date(),
-      },
-      update: {
-        totalVisits: { increment: 1 },
-        lastVisitedAt: new Date(),
-      },
-    });
+    const counter = await withDbRetry(() =>
+      prisma.siteVisitorCounter.upsert({
+        where: { id: "singleton" },
+        create: {
+          id: "singleton",
+          totalVisits: 1,
+          lastVisitedAt: new Date(),
+        },
+        update: {
+          totalVisits: { increment: 1 },
+          lastVisitedAt: new Date(),
+        },
+      })
+    );
 
     return NextResponse.json(
       { totalVisits: counter.totalVisits },
